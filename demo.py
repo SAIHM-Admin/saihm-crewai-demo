@@ -6,10 +6,11 @@
     pip install -r requirements.txt
     python demo.py              # runs offline against a local blind sandbox; no account
 
-Go live (paid membership, no free tier) by pointing it at the hosted, blind endpoint:
+Go live — start free (no card) or with a paid Pro membership — by pointing it at the hosted, blind endpoint:
     export SAIHM_ENDPOINT_URL=https://saihm.coti.global/mcp
-    export SAIHM_AUTH_HEADER="Bearer <your-onboard-JWT>"
     export SAIHM_MASTER_SECRET_HEX=<at least 64 hex chars, generated and held only by you>
+    export SAIHM_TIER=FREE                              # free tier: run `npx -y @saihm/mcp-server-pro free-join` once first
+    # …or a paid Pro membership instead:  export SAIHM_AUTH_HEADER="Bearer <your-onboard-JWT>"
 Your master secret never leaves your machine; the endpoint only ever sees ciphertext.
 """
 import os
@@ -84,7 +85,7 @@ def main():
 
         rule()
         print("CrewAI memory, in a store you own — with erasure you can prove.")
-        print("Go live (paid): https://saihm.coti.global/join")
+        print("Try it live free: npx -y @saihm/mcp-server-pro free-join, then SAIHM_ENDPOINT_URL + SAIHM_TIER=FREE (see README) — or go Pro: https://saihm.coti.global/join")
         rule()
     finally:
         set_memory_storage_factory(None)

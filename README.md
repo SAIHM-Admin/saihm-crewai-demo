@@ -60,13 +60,15 @@ A per-vendor or per-framework "memory" locks your context in one place. SAIHM gi
 
 The local sandbox is a throwaway stand-in so you can try the protocol offline — it is **not** the SAIHM service and stores nothing beyond the current process. To run against the real, hosted, blind endpoint:
 
-1. **Join SAIHM** at **[saihm.coti.global/join](https://saihm.coti.global/join)** and onboard to obtain your JWT. (Going live requires a paid membership — there is no free tier.)
+1. **Start free — no card.** Run `npx -y @saihm/mcp-server-pro free-join` once to activate a **free tier** (a one-time, lifetime allowance) on an identity you hold. For production, **[Join SAIHM](https://saihm.coti.global/join)** for a paid Pro membership and onboard to obtain a JWT.
 2. Set the environment before running, and the same code goes live:
 
    ```
    export SAIHM_ENDPOINT_URL=https://saihm.coti.global/mcp
-   export SAIHM_AUTH_HEADER="Bearer <your-onboard-JWT>"
    export SAIHM_MASTER_SECRET_HEX=<at least 64 hex chars, generated and held only by you>
+   export SAIHM_TIER=FREE                      # free tier (after the free-join above)
+   # …or a paid Pro membership instead:
+   # export SAIHM_AUTH_HEADER="Bearer <your-onboard-JWT>"
    python demo.py
    ```
 

@@ -100,8 +100,9 @@ class SaihmMemoryClient:
 
     Sandbox mode by default (a local, in-process *blind* endpoint that lasts for the life
     of this client). For the real, hosted, blind, non-custodial endpoint, pass ``env`` with
-    ``SAIHM_ENDPOINT_URL`` + ``SAIHM_AUTH_HEADER`` + ``SAIHM_MASTER_SECRET_HEX`` (join:
-    https://saihm.coti.global/join — paid membership, no free tier).
+    ``SAIHM_ENDPOINT_URL`` + ``SAIHM_MASTER_SECRET_HEX`` + either ``SAIHM_TIER=FREE`` (free tier;
+    run ``npx -y @saihm/mcp-server-pro free-join`` once first) or ``SAIHM_AUTH_HEADER`` (paid Pro; join
+    https://saihm.coti.global/join).
 
     Always :meth:`close` it (or use it as a context manager). A forgotten client is reaped
     on garbage collection / interpreter exit, but explicit close is cleaner.
