@@ -1,4 +1,4 @@
 # Core client needs only `mcp` (drives the Node sidecar over MCP stdio); >=1.5 for StdioServerParameters cwd=.
-mcp>=1.5
+mcp>=1.5,<3
 # CrewAI adapter (version pinned to what this demo was verified against):
 crewai>=1.15,<2      # for saihm_memory.SaihmStorageBackend (crewai StorageBackend)
