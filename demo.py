@@ -25,10 +25,24 @@ def rule():
     print("-" * 72)
 
 
+def clean_up(backend):
+    # (4) reset() crypto-shreds everything under the demo's scope, after a failed step too, so a
+    #     live run leaves none of its records in your store. Returns how many are still there.
+    rule(); print("(4) reset() crypto-shreds the rest of the demo's scope:"); rule()
+    backend.reset(scope_prefix="/demo")
+    left = backend.count(scope_prefix="/demo")
+    print("after reset('/demo'), records remaining:", left)
+    for r in backend.list_records(scope_prefix="/demo"):
+        print(f"   - {r.content}  [id={r.id[:8]} scope={r.scope}]")
+    print()
+    return left
+
+
 def main():
     live = bool(os.environ.get("SAIHM_ENDPOINT_URL"))
     client = SaihmMemoryClient()  # one store; reads SAIHM_* env for live mode automatically
     backend = SaihmStorageBackend(client=client)
+    failure = None
     try:
         rule(); print("SAIHM memory for CrewAI"); rule()
         print("endpoint :", "hosted SAIHM (LIVE)" if live else "local blind sandbox")
@@ -75,21 +89,22 @@ def main():
         print("get_record(that id) now returns:",
               "NOTHING (crypto-shredded)" if backend.get_record(pen.id) is None else "STILL PRESENT (unexpected)")
         if backend.get_record(pen.id) is not None:
-            sys.exit("erasure failed")
+            failure = "erasure failed: the deleted record is still stored"
         print()
-
-        # 4) reset() crypto-shreds the rest of the scope, too.
-        backend.reset(scope_prefix="/demo")
-        print("after reset('/demo'), records remaining:", backend.count())
-        print()
-
-        rule()
-        print("CrewAI memory, in a store you own — with erasure you can prove.")
-        print("Try it live, free: npx -y @saihm/mcp-server-pro free-join, then SAIHM_ENDPOINT_URL=https://saihm.net/mcp (see README). Plans: https://saihm.net/pricing")
-        rule()
     finally:
-        set_memory_storage_factory(None)
-        client.close()
+        try:
+            if clean_up(backend) and failure is None:
+                failure = "cleanup failed: a record the demo wrote is still stored"
+        finally:
+            set_memory_storage_factory(None)
+            client.close()
+    if failure:
+        sys.exit(failure)
+
+    rule()
+    print("CrewAI memory, in a store you own — with erasure you can prove.")
+    print("Try it live, free: npx -y @saihm/mcp-server-pro free-join, then SAIHM_ENDPOINT_URL=https://saihm.net/mcp (see README). Plans: https://saihm.net/pricing")
+    rule()
 
 
 if __name__ == "__main__":
