@@ -84,7 +84,7 @@ The local sandbox is a throwaway stand-in so you can try the protocol offline â€
    python demo.py
    ```
 
-Your key stays in its key file, which the sidecar reads; the endpoint only ever receives ciphertext. If the sign-in was not finished, the demo stops at start-up with `SaihmNoIdentityError` and tells you what to run. The [saihm-adapters README](https://github.com/SAIHM-Admin/saihm-adapters#start-free--one-command) has the details. With the default free-join key file, the sidecar also keeps a local copy of your memories, readable only by your user account, so recall is fast; set `SAIHM_RECALL_CACHE=0` to keep none ([details](https://github.com/SAIHM-Admin/saihm-adapters#how-it-works)).
+Your key stays in its key file, which the sidecar reads; the endpoint only ever receives ciphertext. If the sign-in was not finished, the demo stops at start-up with `SaihmNoIdentityError` and tells you what to run. The [saihm-adapters README](https://github.com/SAIHM-Admin/saihm-adapters#start-free--one-command) has the details. With the default free-join key file, the sidecar also keeps a local copy of your memories, not encrypted and readable only by your user account, so recall is fast. Setting `SAIHM_RECALL_CACHE=0` stops new copies. A copy written earlier stays, and `forget` no longer updates it, so delete `~/.saihm/recall.*.json` to remove it ([details](https://github.com/SAIHM-Admin/saihm-adapters#how-it-works)).
 
 ## How it works
 
