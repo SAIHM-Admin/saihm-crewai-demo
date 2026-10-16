@@ -13,6 +13,7 @@ Your key stays in the key file free-join saves; the endpoint only ever sees ciph
 """
 import os
 import sys
+import uuid
 
 from crewai.memory.storage.backend import StorageBackend
 from crewai.memory.storage.factory import resolve_memory_storage, set_memory_storage_factory
@@ -25,14 +26,24 @@ def rule():
     print("-" * 72)
 
 
+# This run's own scope, new on every run: the demo reads and writes only under it.
+SCOPE = f"/demo/{uuid.uuid4().hex[:12]}"
+
+# The id of every record this run saves, recorded before the save. The cleanup erases exactly
+# these records, never a whole scope, so a record of yours is never touched.
+SAVED = []
+
+
 def clean_up(backend):
-    # (4) reset() crypto-shreds everything under the demo's scope, after a failed step too, so a
-    #     live run leaves none of its records in your store. Returns how many are still there.
-    rule(); print("(4) reset() crypto-shreds the rest of the demo's scope:"); rule()
-    backend.reset(scope_prefix="/demo")
-    left = backend.count(scope_prefix="/demo")
-    print("after reset('/demo'), records remaining:", left)
-    for r in backend.list_records(scope_prefix="/demo"):
+    # (4) delete(record_ids=...) crypto-shreds the records this run saved, after a failed step too,
+    #     so a live run leaves none of them in your store. Returns the ids still there.
+    rule(); print("(4) delete(record_ids=...) crypto-shreds the rest of this run's records:"); rule()
+    if SAVED:
+        backend.delete(record_ids=list(SAVED))
+    left = [i for i in SAVED if backend.get_record(i) is not None]
+    print("records this run saved that are still stored:", len(left))
+    for i in left:
+        r = backend.get_record(i)
         print(f"   - {r.content}  [id={r.id[:8]} scope={r.scope}]")
     print()
     return left
@@ -49,6 +60,7 @@ def main():
         print("status   :", client.status())
         print("custody  : non-custodial (the endpoint stores ciphertext only; it holds no key)")
         print("backend  : implements crewai StorageBackend protocol:", isinstance(backend, StorageBackend))
+        print("scope    :", SCOPE, "(new for each run; the demo reads and writes only under it)")
         print()
 
         # How you wire it into CrewAI — the documented factory hook. No LLM needed to show it
@@ -65,19 +77,21 @@ def main():
             "I am allergic to penicillin.",
             "I am building a Rust ray tracer called Lumen.",
         ]
-        backend.save([MemoryRecord(content=f, scope="/demo/dana", categories=["personal"]) for f in facts])
-        print(f"Sealed {backend.count()} records. list_records (newest first):")
-        for r in backend.list_records():
+        records = [MemoryRecord(content=f, scope=f"{SCOPE}/dana", categories=["personal"]) for f in facts]
+        SAVED.extend(r.id for r in records)
+        backend.save(records)
+        print(f"Sealed {backend.count(scope_prefix=SCOPE)} records. list_records (newest first):")
+        for r in backend.list_records(scope_prefix=SCOPE):
             print(f"   - {r.content}  [id={r.id[:8]} scope={r.scope}]")
         print()
 
         # 2) Retrieval. SAIHM is blind, so ranking is client-side; exact recall is exact.
         rule(); print("(2) search() + get_record():"); rule()
-        hits = backend.search(query_embedding=[], scope_prefix="/demo", limit=3)
-        print("search('/demo') returns", len(hits), "records (recency-ranked offline):")
+        hits = backend.search(query_embedding=[], scope_prefix=SCOPE, limit=3)
+        print("search(SCOPE) returns", len(hits), "records (recency-ranked offline):")
         for r, s in hits:
             print(f"   - {r.content}  (score={s:.2f})")
-        pen = next(r for r in backend.list_records() if "penicillin" in r.content)
+        pen = records[1]  # the penicillin record this run saved
         print("get_record(id) ->", backend.get_record(pen.id).content)
         print()
 
@@ -85,7 +99,7 @@ def main():
         rule(); print("(3) delete() — crypto-shred the medical record:"); rule()
         removed = backend.delete(record_ids=[pen.id])
         print(f"delete(record_ids=[{pen.id[:8]}...]) removed {removed} record(s) (crypto-shredded).")
-        print("count now:", backend.count())
+        print("count now:", backend.count(scope_prefix=SCOPE))
         print("get_record(that id) now returns:",
               "NOTHING (crypto-shredded)" if backend.get_record(pen.id) is None else "STILL PRESENT (unexpected)")
         if backend.get_record(pen.id) is not None:
@@ -94,7 +108,7 @@ def main():
     finally:
         try:
             if clean_up(backend) and failure is None:
-                failure = "cleanup failed: a record the demo wrote is still stored"
+                failure = "cleanup failed: a record this run saved is still stored"
         finally:
             set_memory_storage_factory(None)
             client.close()
