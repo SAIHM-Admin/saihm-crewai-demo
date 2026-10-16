@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """SAIHM memory for CrewAI — route CrewAI's memory through a store you own, with erasure you can prove.
 
-    npm install                 # the Node sidecar that does the client-side sealing
     python3 -m venv .venv && . .venv/bin/activate
-    pip install -r requirements.txt
-    python demo.py              # runs offline against a local blind sandbox; no account
+    pip install -r requirements.txt     # saihm-adapters[crewai]; needs Node.js >= 20 on PATH
+    python demo.py                      # runs offline against a local blind sandbox; no account
 
-Go live — start free (no card) or with a paid Pro membership — by pointing it at the hosted, blind endpoint:
-    export SAIHM_ENDPOINT_URL=https://saihm.coti.global/mcp
-    export SAIHM_MASTER_SECRET_HEX=<at least 64 hex chars, generated and held only by you>
-    export SAIHM_TIER=FREE                              # free tier: run `npx -y @saihm/mcp-server-pro free-join` once first
-    # …or a paid Pro membership instead:  export SAIHM_AUTH_HEADER="Bearer <your-onboard-JWT>"
-Your master secret never leaves your machine; the endpoint only ever sees ciphertext.
+Go live, free to start (no card): create your identity once, then point the demo at the hosted,
+blind endpoint:
+    npx -y @saihm/mcp-server-pro free-join
+    export SAIHM_ENDPOINT_URL=https://saihm.net/mcp
+Your key stays in the key file free-join saves; the endpoint only ever sees ciphertext.
 """
 import os
 
@@ -19,7 +17,7 @@ from crewai.memory.storage.backend import StorageBackend
 from crewai.memory.storage.factory import resolve_memory_storage, set_memory_storage_factory
 from crewai.memory.types import MemoryRecord
 
-from saihm_memory import SaihmMemoryClient, SaihmStorageBackend
+from saihm_adapters import SaihmMemoryClient, SaihmStorageBackend
 
 
 def rule():
@@ -85,7 +83,7 @@ def main():
 
         rule()
         print("CrewAI memory, in a store you own — with erasure you can prove.")
-        print("Try it live free: npx -y @saihm/mcp-server-pro free-join, then SAIHM_ENDPOINT_URL + SAIHM_TIER=FREE (see README) — or go Pro: https://saihm.coti.global/join")
+        print("Try it live, free: npx -y @saihm/mcp-server-pro free-join, then SAIHM_ENDPOINT_URL=https://saihm.net/mcp (see README). Plans: https://saihm.net/pricing")
         rule()
     finally:
         set_memory_storage_factory(None)

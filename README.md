@@ -2,47 +2,57 @@
 
 **SAIHM memory for CrewAI — route CrewAI's memory through a store you own. Portable, encrypted, provably erasable.**
 
-> ⭐ **[Star SAIHM on GitHub](https://github.com/SAIHM-Admin/saihm-mcp)** and share it — help every agent get portable, provable memory. [Share on X](https://x.com/intent/tweet?text=CrewAI%20with%20a%20memory%20you%20own%20-%20portable%2C%20encrypted%2C%20provably%20erasable%20-%20via%20SAIHM.&url=https%3A%2F%2Fgithub.com%2Fcitw2%2Fsaihm-crewai).
+> **Looking for the installable package?** This repo is the runnable demo. The library is the
+> CrewAI adapter in **[saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters)**
+> and installs from PyPI:
+>
+> ```bash
+> pip install "saihm-adapters[crewai]"
+> ```
+>
+> (`pip install saihm-crewai` installs the same thing.) Demos stay here; the library ships there.
 
-A runnable demo of [SAIHM](https://saihm.coti.global) as a [CrewAI](https://www.crewai.com/) storage backend. `SaihmStorageBackend` implements CrewAI's `StorageBackend` protocol, so you can route a crew's memory through SAIHM and get memory you actually own: portable across models *and* frameworks, non-custodial, and **provably erasable** (GDPR Art. 17). The same store opens from the core client, from this CrewAI backend, and from the [LangChain/LlamaIndex](https://github.com/citw2/saihm-langchain) and [AutoGen](https://github.com/citw2/saihm-autogen) adapters — one `forget` removes a memory from all of them at once.
+> ⭐ **[Star SAIHM on GitHub](https://github.com/SAIHM-Admin/saihm-adapters)** and share it — help every agent get portable, provable memory. [Share on X](https://x.com/intent/tweet?text=CrewAI%20with%20a%20memory%20you%20own%20-%20portable%2C%20encrypted%2C%20provably%20erasable%20-%20via%20SAIHM.&url=https%3A%2F%2Fgithub.com%2FSAIHM-Admin%2Fsaihm-crewai-demo).
 
-**No Python cryptography.** All sealing happens in a small bundled **Node sidecar** (`server.mjs`, built on the same sealing client [`@saihm/mcp-server-pro`](https://www.npmjs.com/package/@saihm/mcp-server-pro) as [demo-claude-code](https://github.com/citw2/demo-claude-code)). Python drives it over [MCP](https://modelcontextprotocol.io) stdio and never holds a key — one audited crypto implementation, not a second one ported to Python.
+A runnable demo of [SAIHM](https://saihm.net) as a [CrewAI](https://www.crewai.com/) storage backend. `SaihmStorageBackend` implements CrewAI's `StorageBackend` protocol, so you can route a crew's memory through SAIHM and get memory you actually own: portable across models *and* frameworks, non-custodial, and **provably erasable** (GDPR Art. 17). The same store opens from the core client, from this CrewAI backend, and from the LangChain, LlamaIndex, LangGraph and AutoGen adapters in [saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters) — one `forget` removes a memory from all of them at once.
+
+**No Python cryptography.** All sealing happens in a small **Node.js sidecar** that ships with `saihm-adapters`, built on the same sealing client as [`@saihm/mcp-server-pro`](https://www.npmjs.com/package/@saihm/mcp-server-pro). Python drives it over [MCP](https://modelcontextprotocol.io) stdio and never holds a key — one audited crypto implementation, not a second one ported to Python.
 
 ## Run it
 
-```
-git clone https://github.com/citw2/saihm-crewai
-cd saihm-crewai
+You need Python 3.10 or later and Node.js 20 or later.
 
-npm install                                  # the Node sidecar (does the sealing)
+```
+git clone https://github.com/SAIHM-Admin/saihm-crewai-demo
+cd saihm-crewai-demo
 
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt              # saihm-adapters[crewai]
 
 python demo.py                               # offline blind sandbox; no account
 ```
+
+The first run installs the sidecar's Node.js dependencies once (`npm ci`), into a per-user cache.
 
 You'll see the backend register through CrewAI's documented factory hook, three CrewAI records sealed into one store, exact recall and a client-side search, and then a `delete` that crypto-shreds a record — proving erasure, not just hiding it.
 
 ## Use it in your code
 
-`SaihmStorageBackend` satisfies CrewAI's `StorageBackend` protocol. Wire it in once at startup with the documented factory hook, then select the `"saihm"` storage spec in your CrewAI memory configuration:
+`SaihmStorageBackend` satisfies CrewAI's `StorageBackend` protocol. Install it with `pip install "saihm-adapters[crewai]"`, wire it in once at startup with the documented factory hook, then ask for the `"saihm"` storage spec:
 
 ```python
+from crewai import Memory
 from crewai.memory.storage.factory import set_memory_storage_factory
-from saihm_memory import SaihmStorageBackend
+from saihm_adapters import SaihmStorageBackend
 
 # Route CrewAI's memory through SAIHM. Return None for specs you don't handle so
 # CrewAI's built-in selection still works for everything else.
 set_memory_storage_factory(lambda spec: SaihmStorageBackend() if spec == "saihm" else None)
-
-# ... build your Crew with memory enabled and its storage spec set to "saihm".
-# (local blind sandbox by default; set the SAIHM_* env below to go live)
+memory = Memory(storage="saihm")  # give it to a crew: Crew(agents=..., tasks=..., memory=memory)
+# (local blind sandbox by default; set SAIHM_ENDPOINT_URL to go live, see below)
 ```
 
-Run from inside the cloned repo (the package locates its bundled Node sidecar relative to itself), or add the repo to your `PYTHONPATH`.
-
-> Already on MCP? Any MCP host (Claude Code, Cursor, your own client) can use the same store directly via `npx @saihm/mcp-server` — see [demo-claude-code](https://github.com/citw2/demo-claude-code). This repo is the native CrewAI path.
+> Already on MCP? Any MCP host (Claude Code, Cursor, your own client) can use the same store directly — see [demo-claude-code](https://github.com/SAIHM-Admin/demo-claude-code). This repo is the native CrewAI path.
 
 ### A note on retrieval (SAIHM is a *blind* store)
 
@@ -60,35 +70,39 @@ A per-vendor or per-framework "memory" locks your context in one place. SAIHM gi
 
 The local sandbox is a throwaway stand-in so you can try the protocol offline — it is **not** the SAIHM service and stores nothing beyond the current process. To run against the real, hosted, blind endpoint:
 
-1. **Start free — no card.** Run `npx -y @saihm/mcp-server-pro free-join` once to activate a **free tier** (a one-time, lifetime allowance) on an identity you hold. For production, **[Join SAIHM](https://saihm.coti.global/join)** for a paid Pro membership and onboard to obtain a JWT.
-2. Set the environment before running, and the same code goes live:
+1. **Start free — no card.** Create your identity once:
 
    ```
-   export SAIHM_ENDPOINT_URL=https://saihm.coti.global/mcp
-   export SAIHM_MASTER_SECRET_HEX=<at least 64 hex chars, generated and held only by you>
-   export SAIHM_TIER=FREE                      # free tier (after the free-join above)
-   # …or a paid Pro membership instead:
-   # export SAIHM_AUTH_HEADER="Bearer <your-onboard-JWT>"
+   npx -y @saihm/mcp-server-pro free-join
+   ```
+
+   It shows a link and a short code: open the link, sign in to GitHub, enter the code and approve. The command then saves your key in a file only you can read. Paid plans and prices are on the [pricing page](https://saihm.net/pricing).
+2. Point the demo at the service, and the same code goes live:
+
+   ```
+   export SAIHM_ENDPOINT_URL=https://saihm.net/mcp
    python demo.py
    ```
 
-Your master secret never leaves your machine; the endpoint only ever receives ciphertext.
+Your key stays in its key file, which the sidecar reads; the endpoint only ever receives ciphertext. If the sign-in was not finished, the demo stops at start-up with `SaihmNoIdentityError` and tells you what to run. The [saihm-adapters README](https://github.com/SAIHM-Admin/saihm-adapters#start-free--one-command) has the details.
 
 ## How it works
 
-- The bundled **Node sidecar** (`server.mjs`) exposes four MCP tools — `saihm_remember`, `saihm_recall`, `saihm_forget`, `saihm_status` — and seals every cell with [`@saihm/client-pro`](https://www.npmjs.com/package/@saihm/client-pro): an **ML-DSA-65** identity signs it, a per-cell **AES-256-GCM** key encrypts it, and that key is wrapped under a key-encryption key derived from *your* master secret. Sharing uses **ML-KEM-768**.
-- [`SaihmMemoryClient`](./saihm_memory/client.py) spawns that sidecar once and keeps a single long-lived MCP session, exposing blocking `remember` / `recall` / `forget` / `status`. [`SaihmStorageBackend`](./saihm_memory/crewai_memory.py) maps each CrewAI `MemoryRecord` to one sealed cell over it (with async `asave`/`asearch`/`adelete` wrappers).
-- Only opaque ciphertext leaves the sidecar. [`sandbox.mjs`](./sandbox.mjs) is a complete, readable *blind operator* for offline use: it stores and returns ciphertext and **never holds a key**.
+- The **Node sidecar** that ships with `saihm-adapters` exposes four MCP tools — `saihm_remember`, `saihm_recall`, `saihm_forget`, `saihm_status` — and seals every cell before it leaves your machine.
+- `SaihmMemoryClient` spawns that sidecar once and keeps a single long-lived MCP session, exposing blocking `remember` / `recall` / `forget` / `status`. `SaihmStorageBackend` maps each CrewAI `MemoryRecord` to one sealed cell over it (with async `asave`/`asearch`/`adelete` wrappers).
+- Only opaque ciphertext leaves the sidecar. With no `SAIHM_ENDPOINT_URL`, it talks to a local *blind operator* that stores and returns ciphertext and **never holds a key**.
 
 ## Built on / see also
 
-- **[saihm-langchain](https://github.com/citw2/saihm-langchain)** — the same store for LangChain (`BaseChatMessageHistory`) and LlamaIndex (`BaseMemory`).
-- **[saihm-autogen](https://github.com/citw2/saihm-autogen)** — the same store as an AutoGen `Memory`.
-- **[demo-cross-model-memory](https://github.com/citw2/demo-cross-model-memory)** — one memory across Claude, DeepSeek, Qwen, Kimi, GLM, and GPT.
-- **[demo-claude-code](https://github.com/citw2/demo-claude-code)** — the same sidecar as an MCP server for Claude Code, Cursor, and any MCP host.
-- **[All demos + landing page](https://citw2.github.io/saihm-demos/)**.
-- **Learn more:** [AI memory needs a standard](https://saihm.coti.global/blog/2026-05-18-ai-memory-needs-a-standard) · [What makes SAIHM different](https://saihm.coti.global/blog/2026-05-31-what-makes-saihm-different).
-- **Join the protocol:** [saihm.coti.global/join](https://saihm.coti.global/join).
+- **[saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters)** — the library: LangChain, LangGraph, LlamaIndex, RAG, CrewAI and AutoGen adapters over one store.
+- **[saihm-langgraph-demo](https://github.com/SAIHM-Admin/saihm-langgraph-demo)** — the same store as a LangGraph `BaseStore`.
+- **[saihm-langchain](https://github.com/SAIHM-Admin/saihm-langchain)** — the same store for LangChain (`BaseChatMessageHistory`) and LlamaIndex (`BaseMemory`).
+- **[saihm-autogen](https://github.com/SAIHM-Admin/saihm-autogen)** — the same store as an AutoGen `Memory`.
+- **[demo-cross-model-memory](https://github.com/SAIHM-Admin/demo-cross-model-memory)** — one memory across Claude, DeepSeek, Qwen, Kimi, GLM, and GPT.
+- **[demo-claude-code](https://github.com/SAIHM-Admin/demo-claude-code)** — SAIHM as an MCP server for Claude Code, Cursor, and any MCP host.
+- **[All demos + landing page](https://saihm-admin.github.io/saihm-demos/)**.
+- **Learn more:** [AI memory needs a standard](https://saihm.net/blog/2026-05-18-ai-memory-needs-a-standard) · [What makes SAIHM different](https://saihm.net/blog/2026-05-31-what-makes-saihm-different).
+- **Join SAIHM:** [saihm.net/join](https://saihm.net/join).
 
 ## License
 

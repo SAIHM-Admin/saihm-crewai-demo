@@ -1,4 +1,3 @@
-# Core client needs only `mcp` (drives the Node sidecar over MCP stdio); >=1.5 for StdioServerParameters cwd=.
-mcp>=1.5,<3
-# CrewAI adapter (version pinned to what this demo was verified against):
-crewai>=1.15,<2      # for saihm_memory.SaihmStorageBackend (crewai StorageBackend)
+# SAIHM memory for CrewAI: the saihm-adapters package with its CrewAI extra (CrewAI 1.15+).
+# It brings its own Node.js sidecar, installed on first use (needs Node.js >= 20 on PATH).
+saihm-adapters[crewai]>=0.1.3,<0.2
