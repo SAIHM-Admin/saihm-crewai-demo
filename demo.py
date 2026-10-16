@@ -12,6 +12,7 @@ blind endpoint:
 Your key stays in the key file free-join saves; the endpoint only ever sees ciphertext.
 """
 import os
+import sys
 
 from crewai.memory.storage.backend import StorageBackend
 from crewai.memory.storage.factory import resolve_memory_storage, set_memory_storage_factory
@@ -73,7 +74,8 @@ def main():
         print("count now:", backend.count())
         print("get_record(that id) now returns:",
               "NOTHING (crypto-shredded)" if backend.get_record(pen.id) is None else "STILL PRESENT (unexpected)")
-        assert backend.get_record(pen.id) is None, "erasure failed"
+        if backend.get_record(pen.id) is not None:
+            sys.exit("erasure failed")
         print()
 
         # 4) reset() crypto-shreds the rest of the scope, too.
