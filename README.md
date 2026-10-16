@@ -14,9 +14,9 @@
 
 > ⭐ **[Star SAIHM on GitHub](https://github.com/SAIHM-Admin/saihm-adapters)** and share it — help every agent get portable, provable memory. [Share on X](https://x.com/intent/tweet?text=CrewAI%20with%20a%20memory%20you%20own%20-%20portable%2C%20encrypted%2C%20provably%20erasable%20-%20via%20SAIHM.&url=https%3A%2F%2Fgithub.com%2FSAIHM-Admin%2Fsaihm-crewai-demo).
 
-A runnable demo of [SAIHM](https://saihm.net) as a [CrewAI](https://www.crewai.com/) storage backend. `SaihmStorageBackend` implements CrewAI's `StorageBackend` protocol, so you can route a crew's memory through SAIHM and get memory you actually own: portable across models *and* frameworks, non-custodial, and **provably erasable** (GDPR Art. 17). The same store opens from the core client, from this CrewAI backend, and from the LangChain, LlamaIndex, LangGraph and AutoGen adapters in [saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters) — one `forget` removes a memory from all of them at once.
+A runnable demo of [SAIHM](https://saihm.net) as a [CrewAI](https://www.crewai.com/) storage backend. `SaihmStorageBackend` implements CrewAI's `StorageBackend` protocol, so you can route a crew's memory through SAIHM and get memory you own: portable across models *and* frameworks, non-custodial, and **provably erasable** (GDPR Art. 17). The same store opens from the core client, from this CrewAI backend, and from the LangChain, LlamaIndex, LangGraph and AutoGen adapters in [saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters) — one `forget` removes a memory from all of them at once.
 
-**No Python cryptography.** All sealing happens in a small **Node.js sidecar** that ships with `saihm-adapters`, built on the same sealing client as [`@saihm/mcp-server-pro`](https://www.npmjs.com/package/@saihm/mcp-server-pro). Python drives it over [MCP](https://modelcontextprotocol.io) stdio and never holds a key — one audited crypto implementation, not a second one ported to Python.
+**No Python cryptography.** All sealing happens in a small **Node.js sidecar** that ships with `saihm-adapters`, built on the same sealing client as [`@saihm/mcp-server-pro`](https://www.npmjs.com/package/@saihm/mcp-server-pro). Python drives it over [MCP](https://modelcontextprotocol.io) stdio and never holds a key, so all of the cryptography stays in that one client.
 
 ## Run it
 
@@ -34,7 +34,7 @@ python demo.py                               # offline blind sandbox; no account
 
 The first run installs the sidecar's Node.js dependencies once (`npm ci`), into a per-user cache.
 
-You'll see the backend register through CrewAI's documented factory hook, three CrewAI records sealed into one store, exact recall and a client-side search, and then a `delete` that crypto-shreds a record — proving erasure, not just hiding it.
+You'll see the backend register through CrewAI's documented factory hook, three CrewAI records sealed into one store, exact recall and a client-side search, and then a `delete` that crypto-shreds a record, after which reading it returns nothing.
 
 ## Use it in your code
 
@@ -56,7 +56,7 @@ memory = Memory(storage="saihm")  # give it to a crew: Crew(agents=..., tasks=..
 
 ### A note on retrieval (SAIHM is a *blind* store)
 
-SAIHM's endpoint only ever holds ciphertext, so it cannot run a server-side vector index. Retrieval is therefore **client-side**: `search` ranks by cosine over the embedding CrewAI stored on each record (persisted in the sealed cell), and falls back to recency when no embedding is present (as in the offline demo). Exact recall (`get_record`, `list_records`) and **erasure** (`delete`, `reset` → crypto-shred) are always exact. That client-side boundary is the privacy guarantee, not a limitation to work around: the store you don't trust never sees your plaintext or your query.
+SAIHM's endpoint only ever holds ciphertext, so it cannot run a server-side vector index. Retrieval is therefore **client-side**: `search` ranks by cosine over the embedding CrewAI stored on each record (persisted in the sealed cell), and falls back to recency when no embedding is present (as in the offline demo). Exact recall (`get_record`, `list_records`) and **erasure** (`delete`, `reset` → crypto-shred) are always exact. That client-side boundary is the privacy guarantee. The store you don't trust never sees your plaintext or your query.
 
 ## Why this matters
 
@@ -64,7 +64,7 @@ A per-vendor or per-framework "memory" locks your context in one place. SAIHM gi
 
 1. **Yours / portable.** One live store grounds every model (Claude, GPT, DeepSeek, Qwen, Kimi, GLM, your own agent) **and** every framework adapter — no per-tool export, no lossy import.
 2. **Non-custodial.** Every record is sealed client-side by the Node sidecar; the endpoint only ever holds ciphertext and never sees your keys. Python does no crypto.
-3. **Provably erasable.** `delete`/`reset` crypto-shred records (each wrapped key is destroyed). They return nothing afterward and every consumer loses access at once — not a soft "hidden" flag. This is what GDPR Art. 17 actually asks for.
+3. **Provably erasable.** `delete`/`reset` crypto-shred records — each wrapped key is destroyed, so the stored bytes become unrecoverable noise, every consumer loses access at once, and every later read returns nothing (GDPR Art. 17).
 
 ## Go live against the real SAIHM service
 
