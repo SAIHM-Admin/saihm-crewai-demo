@@ -14,9 +14,9 @@
 
 > ⭐ **[Star SAIHM on GitHub](https://github.com/SAIHM-Admin/saihm-adapters)** and share it — help every agent get portable, provable memory. [Share on X](https://x.com/intent/tweet?text=CrewAI%20with%20a%20memory%20you%20own%20-%20portable%2C%20encrypted%2C%20provably%20erasable%20-%20via%20SAIHM.&url=https%3A%2F%2Fgithub.com%2FSAIHM-Admin%2Fsaihm-crewai-demo).
 
-A runnable demo of [SAIHM](https://saihm.net) as a [CrewAI](https://www.crewai.com/) storage backend. `SaihmStorageBackend` implements CrewAI's `StorageBackend` protocol, so you can route a crew's memory through SAIHM and get memory you own: portable across models *and* frameworks, non-custodial, and **provably erasable** (GDPR Art. 17). The same store opens from the core client, from this CrewAI backend, and from the LangChain, LlamaIndex, LangGraph and AutoGen adapters in [saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters) — one `forget` removes a memory from all of them at once.
+A runnable demo of [SAIHM](https://saihm.net) as a [CrewAI](https://www.crewai.com/) storage backend. `SaihmStorageBackend` implements CrewAI's `StorageBackend` protocol, so you can route a crew's memory through SAIHM and get memory you own: portable across models *and* frameworks, non-custodial, and **provably erasable** (GDPR Art. 17). The same store opens from the core client, from this CrewAI backend, and from the LangChain, LlamaIndex, LangGraph and AutoGen adapters in [saihm-adapters](https://github.com/SAIHM-Admin/saihm-adapters). One `forget` erases a memory for all of them, and no later read returns it.
 
-**No Python cryptography.** All sealing happens in a small **Node.js sidecar** that ships with `saihm-adapters`, built on the same sealing client as [`@saihm/mcp-server-pro`](https://www.npmjs.com/package/@saihm/mcp-server-pro). Python drives it over [MCP](https://modelcontextprotocol.io) stdio and never holds a key, so all of the cryptography stays in that one client.
+**No Python cryptography.** All sealing happens in a small **Node.js sidecar** that ships with `saihm-adapters`, built on the same sealing client as [`@saihm/mcp-server-pro`](https://www.npmjs.com/package/@saihm/mcp-server-pro). Python drives it over [MCP](https://modelcontextprotocol.io) stdio, so all of the cryptography stays in that one client, and with your key in a key file Python never reads it.
 
 ## Run it
 
@@ -64,7 +64,7 @@ A per-vendor or per-framework "memory" locks your context in one place. SAIHM gi
 
 1. **Yours / portable.** One live store grounds every model (Claude, GPT, DeepSeek, Qwen, Kimi, GLM, your own agent) **and** every framework adapter — no per-tool export, no lossy import.
 2. **Non-custodial.** Every record is sealed client-side by the Node sidecar; the endpoint only ever holds ciphertext and never sees your keys. Python does no crypto.
-3. **Provably erasable.** `delete`/`reset` crypto-shred records — each wrapped key is destroyed, so the stored bytes become unrecoverable noise, every consumer loses access at once, and every later read returns nothing (GDPR Art. 17).
+3. **Provably erasable.** `delete`/`reset` crypto-shred records. Each wrapped key is destroyed, so the stored bytes become unrecoverable noise and every later read returns nothing (GDPR Art. 17).
 
 ## Go live against the real SAIHM service
 
@@ -84,13 +84,13 @@ The local sandbox is a throwaway stand-in so you can try the protocol offline �
    python demo.py
    ```
 
-Your key stays in its key file, which the sidecar reads; the endpoint only ever receives ciphertext. If the sign-in was not finished, the demo stops at start-up with `SaihmNoIdentityError` and tells you what to run. The [saihm-adapters README](https://github.com/SAIHM-Admin/saihm-adapters#start-free--one-command) has the details.
+Your key stays in its key file, which the sidecar reads; the endpoint only ever receives ciphertext. If the sign-in was not finished, the demo stops at start-up with `SaihmNoIdentityError` and tells you what to run. The [saihm-adapters README](https://github.com/SAIHM-Admin/saihm-adapters#start-free--one-command) has the details. With the default free-join key file, the sidecar also keeps a local copy of the memories this device has written or opened, readable only by your user account, so recall is fast; set `SAIHM_RECALL_CACHE=0` to keep none ([details](https://github.com/SAIHM-Admin/saihm-adapters#how-it-works)).
 
 ## How it works
 
 - The **Node sidecar** that ships with `saihm-adapters` exposes four MCP tools — `saihm_remember`, `saihm_recall`, `saihm_forget`, `saihm_status` — and seals every cell before it leaves your machine.
 - `SaihmMemoryClient` spawns that sidecar once and keeps a single long-lived MCP session, exposing blocking `remember` / `recall` / `forget` / `status`. `SaihmStorageBackend` maps each CrewAI `MemoryRecord` to one sealed cell over it (with async `asave`/`asearch`/`adelete` wrappers).
-- Only opaque ciphertext leaves the sidecar. With no `SAIHM_ENDPOINT_URL`, it talks to a local *blind operator* that stores and returns ciphertext and **never holds a key**.
+- Only opaque ciphertext leaves your machine. With no `SAIHM_ENDPOINT_URL`, the sidecar talks to a local *blind operator* that stores and returns ciphertext and **never holds a key**.
 
 ## Built on / see also
 
