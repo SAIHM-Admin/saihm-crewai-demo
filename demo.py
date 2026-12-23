@@ -2,7 +2,7 @@
 """SAIHM memory for CrewAI — route CrewAI's memory through a store you own, with erasure you can prove.
 
     python3 -m venv .venv && . .venv/bin/activate
-    pip install -r requirements.txt     # saihm-adapters[crewai]; needs Node.js >= 20 on PATH
+    pip install -r requirements.txt     # saihm-adapters[crewai]; needs Node.js >= 24.13.1 on PATH
     python demo.py                      # runs offline against a local blind sandbox; no account
 
 Go live, free to start (no card): create your identity once, then point the demo at the hosted,

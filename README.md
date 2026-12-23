@@ -20,7 +20,7 @@ A runnable demo of [SAIHM](https://saihm.net) as a [CrewAI](https://www.crewai.c
 
 ## Run it
 
-You need Python 3.10 or later and Node.js 20 or later.
+You need Python 3.10 or later and Node.js 24.13.1 or later.
 
 ```
 git clone https://github.com/SAIHM-Admin/saihm-crewai-demo

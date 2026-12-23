@@ -1,3 +1,3 @@
 # SAIHM memory for CrewAI: the saihm-adapters package with its CrewAI extra (CrewAI 1.15+).
-# It brings its own Node.js sidecar, installed on first use (needs Node.js >= 20 on PATH).
+# It brings its own Node.js sidecar, installed on first use (needs Node.js >= 24.13.1 on PATH).
 saihm-adapters[crewai]>=0.1.3,<0.2
